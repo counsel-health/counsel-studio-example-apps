@@ -61,4 +61,11 @@ test.describe("security headers", () => {
     const resp = await request.get("/health");
     expect(resp.headers()["cross-origin-resource-policy"]).toBe("cross-origin");
   });
+
+  test("GET /health includes X-Robots-Tag: noindex, nofollow", async ({
+    request,
+  }) => {
+    const resp = await request.get("/health");
+    expect(resp.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  });
 });
