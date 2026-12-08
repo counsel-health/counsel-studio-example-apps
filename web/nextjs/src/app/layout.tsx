@@ -6,6 +6,7 @@ import { fontBody } from "./fonts";
 export const metadata: Metadata = {
   title: "Studio Demo",
   description: "Studio Demo",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({

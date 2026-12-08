@@ -12,6 +12,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-XSS-Protection": "0",
   "Referrer-Policy": "no-referrer",
   "Cross-Origin-Resource-Policy": "cross-origin",
+  "X-Robots-Tag": "noindex, nofollow",
 };
 
 function applySecurityHeaders(set: { headers: Record<string, unknown> }) {
@@ -24,7 +25,7 @@ const app = new Elysia()
       origin: "*",
       methods: ["GET", "POST", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],
-    }),
+    })
   )
   .onAfterHandle({ as: "global" }, ({ set }) => {
     applySecurityHeaders(set);
@@ -51,12 +52,13 @@ const app = new Elysia()
         : "unknown";
       httpLogger.info(
         { method, path, statusCode, duration, requestId: requestId ?? "no-id" },
-        "Request finished",
+        "Request finished"
       );
     };
 
     if (code === "VALIDATION") {
-      const isResponseFailure = error instanceof ValidationError && error.type === "response";
+      const isResponseFailure =
+        error instanceof ValidationError && error.type === "response";
 
       if (!(error instanceof ValidationError) || isResponseFailure) {
         set.status = 500;
@@ -67,16 +69,17 @@ const app = new Elysia()
             requestId: requestId ?? "no-id",
             error: error instanceof Error ? error.message : error,
           },
-          "Response or unknown validation failure",
+          "Response or unknown validation failure"
         );
         logCompletion(500);
         return { errors: { message: "Internal Server Error" } };
       }
 
-      const clientMessage = error.type === "body" ? "Invalid request body" : "Invalid request";
+      const clientMessage =
+        error.type === "body" ? "Invalid request body" : "Invalid request";
       httpLogger.warn(
         { method, path, validationType: error.type, error: error.message },
-        "Validation error",
+        "Validation error"
       );
       set.status = 422;
       logCompletion(422);
@@ -89,7 +92,10 @@ const app = new Elysia()
     // This preserves the client contract that auth and input errors use a flat shape.
     if (err instanceof UserFacingError) {
       set.status = err.status;
-      httpLogger.warn({ method, path, status: err.status, error: err.message }, "UserFacingError");
+      httpLogger.warn(
+        { method, path, status: err.status, error: err.message },
+        "UserFacingError"
+      );
       logCompletion(err.status);
       return { error: err.message };
     }
@@ -98,10 +104,16 @@ const app = new Elysia()
     set.status = httpStatus;
 
     if (httpStatus >= 500) {
-      httpLogger.error({ method, path, status: httpStatus, err }, "Server error");
+      httpLogger.error(
+        { method, path, status: httpStatus, err },
+        "Server error"
+      );
     } else {
       // 4xx from HttpError (e.g. 404 catch-all) — not a server fault
-      httpLogger.warn({ method, path, status: httpStatus, error: err.message }, "Client error");
+      httpLogger.warn(
+        { method, path, status: httpStatus, error: err.message },
+        "Client error"
+      );
     }
 
     logCompletion(httpStatus);
