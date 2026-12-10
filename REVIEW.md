@@ -14,7 +14,7 @@ Report a maximum of five Nits in one review.
 
 ## Do not report
 
-- Anything that CI already enforces: oxlint, oxfmt, and TypeScript errors.
+- Anything that CI already enforces: oxlint and TypeScript errors.
 - Changes to `bun.lock`, `*.xcassets`, and other generated files.
 - Version numbers, or a package that looks unbumped.
 
@@ -39,14 +39,16 @@ Report a maximum of five Nits in one review.
 
 ## Package structure and dependencies
 
-- Flag a default import from a CJS package in ESM code, such as `import x from "cjs-pkg"`. Use a
-  named import or a namespace import. A default import can fail at runtime.
+- Flag a named or namespace import from a CJS package that does not expose those names statically,
+  such as `import { sign } from "jsonwebtoken"`. Node ESM can reject it at startup. A default import
+  of a CJS package, such as `import jwt from "jsonwebtoken"`, is correct.
 - Flag a new dependency when the standard library, Bun, or an installed dependency covers the need.
 
 ## Frontend environment variables
 
 - Flag client code that reads `process.env.X` when `X` does not start with `NEXT_PUBLIC_`. Next.js
-  inlines only `NEXT_PUBLIC_*` values into the client bundle.
+  inlines only `NEXT_PUBLIC_*` values into the client bundle. Do not flag `NODE_ENV`, which Next.js
+  also inlines, or a key listed under `env` in the Next.js config.
 
 ## Logging
 
@@ -60,7 +62,8 @@ The server uses pino.
 
 ## TODO comments
 
-Flag a TODO comment that has no Linear ticket ID or link.
+Flag a TODO comment that has no Linear ticket ID or public GitHub issue link. Do not ask for a
+Linear URL, because it is an internal link.
 
 ## Documentation quality
 
@@ -76,7 +79,8 @@ Flag a TODO comment that has no Linear ticket ID or link.
 
 - Flag new complex logic without unit tests when the package already has tests. Complex logic
   includes branches, parsing, validation, and retry behavior.
-- Flag a new test file outside a `__tests__` folder. Vitest does not collect it.
+- Flag a new Vitest test file under `server/nodejs` or `web/nextjs` that is outside a `__tests__`
+  folder next to the code it tests.
 - Flag a unit test that uses the network, the filesystem, or the real clock.
 - Flag a `vi.mock` of an internal module that has no comment about what breaks without it.
 - Flag a test whose only assertions are `toHaveBeenCalled` on a mock. That test does not prove
