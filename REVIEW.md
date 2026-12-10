@@ -34,8 +34,9 @@ Report a maximum of five Nits in one review.
   `lib/webhook-verification.ts` verifies the signature.
 - Flag a Counsel API key or signing key that reaches client code under `web/nextjs`. Only the
   server holds these keys.
-- Flag a change to `X-Frame-Options`, `Content-Security-Policy`, or CORS settings that lets a
-  site that is not in the allowed list embed or call the app.
+- Flag a change that loosens `X-Frame-Options` from `SAMEORIGIN`, adds a `Content-Security-Policy`
+  that allows more framing, or adds credentialed CORS (`credentials: true`) to the server, which
+  allows any origin with bearer-token auth.
 
 ## Package structure and dependencies
 
