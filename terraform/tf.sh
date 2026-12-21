@@ -38,6 +38,31 @@ if [ -z "${TF_STATE_PROFILE:-}" ]; then
 fi
 state_profile="$TF_STATE_PROFILE"
 
+# Terraform ranks a tfvars file above the TF_VAR_* values this script exports,
+# so a leftover one would silently replace the stored inputs.
+leftover_tfvars="$(find "$root_dir" -maxdepth 1 \( -name 'terraform.tfvars' -o -name 'terraform.tfvars.json' -o -name '*.auto.tfvars' -o -name '*.auto.tfvars.json' \))"
+if [ -n "$leftover_tfvars" ]; then
+  echo "Remove these files first. They would override the inputs in Secrets Manager:" >&2
+  echo "$leftover_tfvars" >&2
+  exit 1
+fi
+
+# State has one copy, so a change is applied from main only: an apply from a
+# branch would undo whatever was merged since the branch was cut. Set
+# TF_APPLY_FROM_BRANCH=1 to apply from somewhere else on purpose.
+case "$1" in
+  apply | destroy | import)
+    if [ -z "${TF_APPLY_FROM_BRANCH:-}" ]; then
+      git -C "$root_dir" fetch --quiet origin main
+      if [ "$(git -C "$root_dir" rev-parse HEAD)" != "$(git -C "$root_dir" rev-parse origin/main)" ] ||
+        [ -n "$(git -C "$root_dir" status --porcelain)" ]; then
+        echo "Run '$1' from a clean checkout of the latest main. This checkout is on another commit or has local changes." >&2
+        exit 1
+      fi
+    fi
+    ;;
+esac
+
 # The Google provider would fail on every resource with an expired login, so
 # check once here. Skipped when credentials are passed in the environment.
 case "$1" in
@@ -61,6 +86,15 @@ if ! inputs="$(aws secretsmanager get-secret-value \
   --output text 2>"$secret_error")"; then
   cat "$secret_error" >&2
   echo "Could not read the inputs at $secret_id with the AWS profile $state_profile." >&2
+  exit 1
+fi
+
+# `exec` below replaces this shell, so the EXIT trap would never run.
+rm -f "$secret_error"
+trap - EXIT
+
+if ! jq -e 'type == "object"' <<<"$inputs" >/dev/null 2>&1; then
+  echo "The secret $secret_id is not a JSON object keyed by variable name." >&2
   exit 1
 fi
 

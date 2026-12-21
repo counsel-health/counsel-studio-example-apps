@@ -28,7 +28,7 @@ Edit the `services` variable in `environments/demo/gcp/variables.tf` to change C
 3. Merge the PR.
 4. Pull `main`, run the plan again, and run `./tf.sh demo/gcp apply` if the plan is the one you reviewed.
 
-Apply from `main` only. State has one copy, so an apply from a branch that lacks someone else's merged change would undo that change.
+Apply from `main` only. State has one copy, so an apply from a branch that lacks someone else's merged change would undo that change. `tf.sh` refuses `apply`, `destroy` and `import` unless the checkout is clean and on the latest `main`. Set `TF_APPLY_FROM_BRANCH=1` to override it on purpose.
 
 ## Run Terraform locally
 
@@ -50,6 +50,14 @@ cd terraform
 ./tf.sh demo/gcp plan
 ./tf.sh demo/gcp apply
 ```
+
+`tf.sh` refuses to run while a `terraform.tfvars` or `*.auto.tfvars` file is in the root's directory, because Terraform would use it in place of the stored inputs.
+
+In a checkout that was initialised against Terraform Cloud, run `./tf.sh demo/gcp init -reconfigure` once. Do not use `-migrate-state`: it offers to copy the old Terraform Cloud state over the state in S3.
+
+If a plan fails with a 403 that mentions a quota project, run `gcloud auth application-default set-quota-project <project id>`.
+
+To save a plan, name the file `*.tfplan`, which Git ignores. A plan file holds live values and must not be committed.
 
 `tf.sh` does two things that plain `terraform` cannot:
 
