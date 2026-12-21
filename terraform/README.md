@@ -1,10 +1,10 @@
 # Terraform
 
-Terraform manages the GCP infra for the demo apps. Terraform Cloud holds the state and runs each plan and apply.
+Terraform manages the GCP infra for the demo apps. Nothing runs it automatically: no workflow plans or applies, so every change is planned and applied from a laptop with `terraform/tf.sh`.
 
-| Root | Terraform Cloud workspace |
+| Root | What it manages |
 | --- | --- |
-| `environments/demo/gcp` | `counsel-studio-example-apps-demo-gcp` |
+| `environments/demo/gcp` | The demo apps' GCP project |
 
 ## What Terraform owns
 
@@ -24,31 +24,38 @@ Terraform does not own these items:
 Edit the `services` variable in `environments/demo/gcp/variables.tf` to change CPU, memory, instance limits, concurrency, or secrets.
 
 1. Open a PR. `ci-terraform.yml` checks the format and validates the config.
-2. Terraform Cloud runs a speculative plan on the PR. Open the Terraform Cloud check on the PR and read the plan.
-3. Merge the PR. Terraform Cloud runs the apply on `main`.
+2. Run `./tf.sh demo/gcp plan` on the branch and read the plan. Do not paste it into the PR: see [Public logs](#public-logs).
+3. Merge the PR.
+4. Pull `main`, run the plan again, and run `./tf.sh demo/gcp apply` if the plan is the one you reviewed.
+
+Apply from `main` only. State has one copy, so an apply from a branch that lacks someone else's merged change would undo that change.
 
 ## Run Terraform locally
 
-Use the Terraform version in `.terraform-version`.
+Terraform runs as you, so you need access to the GCP project, and to the AWS account that holds Counsel's Terraform state. That account has the S3 bucket with the state and a Secrets Manager secret with the root's inputs.
+
+You need the Terraform version in `.terraform-version`, `jq`, the AWS CLI and `gcloud`. Sign in to both clouds, and set `TF_STATE_PROFILE` to your AWS profile for the state account:
 
 ```bash
-terraform login
-cd terraform/environments/demo/gcp
-terraform init
-terraform plan
+export TF_STATE_PROFILE=<your profile>
+aws sso login --profile "$TF_STATE_PROFILE"
+gcloud auth application-default login
 ```
 
-A local plan is speculative. The workspace does not accept a local `terraform apply`.
+Run every command through `tf.sh`, with the root as the first argument:
 
-## Workspace setup
+```bash
+cd terraform
+./tf.sh demo/gcp init
+./tf.sh demo/gcp plan
+./tf.sh demo/gcp apply
+```
 
-- The workspace uses the version control workflow, connected to this repository and the `main` branch.
-- The working directory is `terraform/environments/demo/gcp`.
-- The Terraform version of the workspace must be the version in `.terraform-version`.
-- The workspace must hold GCP credentials for the project.
-- The workspace must hold the Terraform variable `gcp_project_id`.
-- Keep speculative plans for fork PRs off. A fork plan runs fork code with the workspace credentials.
+`tf.sh` does two things that plain `terraform` cannot:
+
+- On `init`, it looks up the state bucket and its encryption key through your AWS profile. This repository is public, so `terraform.tf` does not name them.
+- On every command, it reads the secret `terraform/counsel-studio-example-apps/<root>` and exports each key as a `TF_VAR_*` variable. The secret is a JSON object keyed by variable name. For `demo/gcp` it holds `gcp_project_id`.
 
 ## Public logs
 
-This repository and its Actions logs are public. A plan prints live env values and account emails. No workflow in this repository runs a plan or an apply, and no workflow holds a Terraform Cloud token. Read each plan and apply in Terraform Cloud.
+This repository and its Actions logs are public. A plan prints live env values and account emails. No workflow in this repository runs a plan or an apply, and none holds credentials for the state. Keep plan output out of PRs, issues and workflow logs.
