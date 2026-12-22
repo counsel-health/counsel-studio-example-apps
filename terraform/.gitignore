@@ -4,3 +4,6 @@
 crash.log
 crash.*.log
 *.tfvars
+
+# Saved plans hold live values
+*.tfplan

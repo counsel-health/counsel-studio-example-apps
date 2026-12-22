@@ -1,5 +1,5 @@
 variable "gcp_project_id" {
-  description = "GCP project that hosts the demo apps. No default: the repo is public, the Terraform Cloud workspace supplies it"
+  description = "GCP project that hosts the demo apps. No default: the repo is public, terraform/tf.sh supplies it"
   type        = string
 }
 
